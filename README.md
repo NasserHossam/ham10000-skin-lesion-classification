@@ -39,15 +39,25 @@ Check the dataset's licence before reusing the images.
 │   ├── evaluation.py        metrics, grouped cross-validation, overfitting table
 │   ├── plots.py             all figures
 │   ├── deep.py              ResNet18 and fusion model (needs PyTorch)
+│   ├── neural.py            Phase 2: RBF network, LVQ, MLP (feedforward and feedback) and ANFIS, written from scratch
+│   ├── tuning.py            Phase 2: GA, PSO, DE, GWO and random search over the models' hyperparameters
+│   ├── clustering.py        Phase 2: hierarchical, K-means, fuzzy c-means, SOM and DBSCAN
+│   ├── phase2.py            Phase 2: metrics and grouped cross-validation for the new models
+│   ├── plots_phase2.py      Phase 2 figures
 │   ├── bonus.py             repeated splits, statistical tests, stability, ablation, LaTeX export
 │   ├── pipeline.py          shared loading helpers
 │   └── synthetic.py         tiny fake dataset for testing
 ├── scripts/                 one command-line script per stage (see below) and run_all.py
 ├── tests/                   unit tests and an end-to-end smoke test
-├── notebooks/               the original Colab notebooks (the record of how the work was done)
-├── results/                 result tables (CSV, JSON), written by the scripts
-├── figures/                 figures (PNG), written by the scripts
-├── docs/                    project summary
+├── notebooks/
+│   ├── Data_Science_Phase1_Phase2.ipynb   the whole project, Phase 1 and Phase 2, in one Colab notebook
+│   ├── Data_Science_annotated.ipynb       the original Phase 1 Colab notebook
+│   └── bonus_experiments.ipynb            Phase 1 bonus experiments
+├── results/                 result tables (CSV, JSON), written by the scripts; Phase 1 = res_*, Phase 2 = p2_*
+├── figures/                 figures (PNG), written by the scripts; Phase 2 = p2_*, all others Phase 1
+├── docs/
+│   ├── phase1/              Phase 1 report and cover page
+│   └── phase2/              Phase 2 report (.docx, .pdf, .md) and presentation (.pptx)
 ├── .vscode/                 VS Code settings and launch configurations
 ├── requirements.txt
 └── requirements-dev.txt
@@ -91,6 +101,12 @@ python scripts/run_all.py --data-dir data/synthetic --work-dir outputs_test --re
 | `05_feature_selection.py` | 47 features; filter, wrapper, embedded and genetic-algorithm selection | `results/res_selection.csv`, `selected_features.json`, figures |
 | `06_final_models.py` | five classifiers x three feature sets, 80/20 test metrics, grouped 5-fold CV, confusion matrix, ROC, overfitting | `results/res_final_models.csv`, figures |
 | `07_bonus_experiments.py` | repeated splits, GA vs binary PSO vs NSGA-II, Wilcoxon tests, stability, ablation (optional; `--bonus`) | `results/res_multiseed.csv`, ..., `results/bonus_tex/`, figures |
+| `08_clustering.py` | Phase 2: five clustering methods in two feature spaces | `results/p2_clustering.csv`, figures `p2_cluster*.png`, `p2_som.png` |
+| `09_nonlinear_features.py` | Phase 2: the eight non-linear reductions on the 47 features | `results/p2_nonlinear_features.csv`, figure |
+| `10_tune_rbf_lvq.py` | Phase 2: RBF and LVQ tuned with GA, PSO, DE, GWO and random search (resumes if interrupted) | `results/p2_tuning_*.csv`, `p2_best_params.json`, figures |
+| `11_neural_models.py` | Phase 2: MLP feedforward and feedback, RBF, LVQ, ANFIS; all metrics, 5-fold CV, confusion matrices, ROC | `results/p2_models.csv`, `p2_per_class.csv`, figures |
+
+Run Phase 2 with `python scripts/run_all.py --phase2 --data-dir <dataset folder>` after step 01. It needs `numba`; 11 needs 10.
 
 Every script can be run on its own and has `--help`. Scripts 05 and 06 need 01 first; 06 needs 05. Step 07 resumes if interrupted.
 Use `--seeds 10` for the bonus experiments (the default is 5), and `--fast` for tiny settings to check that everything runs.
@@ -108,7 +124,17 @@ Deep-learning reference (a different 70/15/15 split, so only indicative): ResNet
 Two Random Forests are used on purpose: step 05 scores every feature subset with one lightly regularised forest (`min_samples_leaf=3`), while step 06 uses a more regularised one (`min_samples_leaf=5`, `max_depth=12`). So the same GA (21) set scores 0.438 in `res_selection.csv` and 0.464 in `res_final_models.csv`; compare numbers only within one table.
 Differences below about 0.03 macro-F1 are within noise, because the rare classes have only 20 to 60 test images.
 
-These numbers come from the Colab notebooks in `notebooks/`. The scripts implement the same pipeline; small differences in the third
+**Phase 2** (scripts 08 to 11, same split; `results/p2_models.csv`)
+
+| Tuned model on the 47 features | Test macro-F1 | 5-fold CV macro-F1 | Accuracy | Melanoma recall |
+|---|---|---|---|---|
+| **RBF network (tuned by PSO)** | **0.556** | **0.568** | 0.766 | 0.50 |
+| MLP feedback | 0.511 | 0.555 | 0.753 | 0.40 |
+| MLP feedforward | 0.498 | 0.539 | 0.731 | 0.38 |
+| ANFIS | 0.473 | 0.517 | 0.751 | 0.45 |
+| LVQ (tuned by PSO) | 0.417 | 0.420 | 0.734 | 0.34 |
+
+The Phase 1 numbers come from the original Colab notebooks in `notebooks/`. The scripts implement the same pipeline; small differences in the third
 decimal are possible (see below), so re-run the scripts and compare with `results/` before quoting numbers.
 
 ## Differences between the scripts and the original notebooks
@@ -123,7 +149,7 @@ decimal are possible (see below), so re-run the scripts and compare with `result
 
 ```powershell
 pytest -m "not slow"     # unit tests, a few seconds
-pytest                   # also the end-to-end smoke test, about 2 minutes
+pytest                   # also the end-to-end smoke tests, about 4 minutes
 ```
 
 ## Limitations
