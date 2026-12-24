@@ -1,0 +1,6 @@
+Model,Test F1,Low,High,Lead of RBF network,Lead low,Lead high,Reference better %
+MLP feedforward,0.4981,0.4493,0.5427,0.0584,0.0169,0.1016,99.65
+MLP feedback,0.511,0.4605,0.5581,0.0455,0.0054,0.0838,98.3
+RBF network,0.5565,0.5049,0.6033,,,,
+LVQ,0.4175,0.3746,0.4608,0.139,0.0924,0.1867,100.0
+ANFIS,0.4727,0.4258,0.5159,0.0837,0.0453,0.1224,100.0

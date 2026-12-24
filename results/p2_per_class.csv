@@ -1,0 +1,36 @@
+Model,Class,precision,recall,f1-score,support
+MLP feedforward,akiec,0.3797,0.4839,0.4255,62.0
+MLP feedforward,bcc,0.4524,0.57,0.5044,100.0
+MLP feedforward,bkl,0.4839,0.4817,0.4828,218.0
+MLP feedforward,df,0.3409,0.5357,0.4167,28.0
+MLP feedforward,mel,0.379,0.3807,0.3799,218.0
+MLP feedforward,nv,0.9032,0.8654,0.8839,1337.0
+MLP feedforward,vasc,0.4138,0.375,0.3934,32.0
+MLP feedback,akiec,0.3684,0.5645,0.4459,62.0
+MLP feedback,bcc,0.5321,0.58,0.555,100.0
+MLP feedback,bkl,0.5247,0.5367,0.5306,218.0
+MLP feedback,df,0.3548,0.3929,0.3729,28.0
+MLP feedback,mel,0.4307,0.3991,0.4143,218.0
+MLP feedback,nv,0.9032,0.8863,0.8947,1337.0
+MLP feedback,vasc,0.4348,0.3125,0.3636,32.0
+RBF network,akiec,0.4865,0.5806,0.5294,62.0
+RBF network,bcc,0.5164,0.63,0.5676,100.0
+RBF network,bkl,0.4735,0.5321,0.5011,218.0
+RBF network,df,0.5238,0.3929,0.449,28.0
+RBF network,mel,0.5,0.4954,0.4977,218.0
+RBF network,nv,0.912,0.8841,0.8978,1337.0
+RBF network,vasc,0.5714,0.375,0.4528,32.0
+LVQ,akiec,0.3733,0.4516,0.4088,62.0
+LVQ,bcc,0.4085,0.29,0.3392,100.0
+LVQ,bkl,0.4795,0.3761,0.4216,218.0
+LVQ,df,0.15,0.1071,0.125,28.0
+LVQ,mel,0.5396,0.344,0.4202,218.0
+LVQ,nv,0.8277,0.9267,0.8744,1337.0
+LVQ,vasc,0.4091,0.2812,0.3333,32.0
+ANFIS,akiec,0.3855,0.5161,0.4414,62.0
+ANFIS,bcc,0.4202,0.5,0.4566,100.0
+ANFIS,bkl,0.5263,0.5046,0.5152,218.0
+ANFIS,df,0.2,0.1071,0.1395,28.0
+ANFIS,mel,0.4828,0.4495,0.4656,218.0
+ANFIS,nv,0.8872,0.8945,0.8909,1337.0
+ANFIS,vasc,0.5556,0.3125,0.4,32.0
