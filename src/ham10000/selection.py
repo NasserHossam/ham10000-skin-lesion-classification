@@ -1,4 +1,5 @@
 """Filter, wrapper and embedded feature selection (Phase 1, Steps 4 and 5)."""
+import inspect
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.feature_selection import mutual_info_classif, f_classif, SequentialFeatureSelector
@@ -25,9 +26,11 @@ def wrapper_select(Xtr, ytr, gtr, k, direction, sub=2500, seed=0):
 
 
 def _lr_penalised(kind, C, seed):
-    kw = dict(solver="saga", C=C, max_iter=300, tol=1e-3, class_weight="balanced", random_state=seed)
-    if kind == "L1": return LogisticRegression(penalty="l1", **kw)
-    if kind == "L2": return LogisticRegression(penalty="l2", **kw)
+    """L1, L2 or Elastic Net ("EN") logistic regression for old and new scikit-learn: 1.10 replaced C by alpha = 1/C and penalty by l1_ratio."""
+    kw = dict(solver="saga", max_iter=300, tol=1e-3, class_weight="balanced", random_state=seed); have = inspect.signature(LogisticRegression).parameters
+    kw.update({"alpha": 1 / C} if "alpha" in have else {"C": C})
+    if "penalty" not in have: return LogisticRegression(l1_ratio={"L1": 1.0, "L2": 0.0}.get(kind, 0.5), **kw)
+    if kind in ("L1", "L2"): return LogisticRegression(penalty=kind.lower(), **kw)
     return LogisticRegression(penalty="elasticnet", l1_ratio=0.5, **kw)
 
 

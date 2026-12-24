@@ -1,10 +1,11 @@
 """Fast unit tests of the building blocks (a few seconds in total)."""
-import numpy as np, pandas as pd
+import numpy as np, pandas as pd, pytest
 from ham10000.config import Config, CLASSES
 from ham10000.data import load_metadata, split_lesions_80_20, split_lesions_70_15_15
 from ham10000.features import image_features, metadata_matrix, IMG_FEATURES, feature_group
 from ham10000.metaheuristics import make_fitness, penalised, run_ga, run_bpso, run_nsga2, knee, nd_sort
 from ham10000.reduction import sne
+from ham10000 import selection
 from ham10000.synthetic import make_synthetic_dataset
 
 
@@ -64,3 +65,21 @@ def test_sne_runs_and_is_finite():
     Y = sne(X, perplexity=10, n_iter=150)
     assert Y.shape == (80, 2) and np.isfinite(Y).all()
     assert np.linalg.norm(Y[:40].mean(0) - Y[40:].mean(0)) > 0.5      # the two groups are separated
+
+
+@pytest.mark.parametrize("kind,ratio", [("L1", 1.0), ("EN", 0.5), ("L2", 0.0)])
+def test_penalised_regression_solves_the_intended_problem(kind, ratio):
+    """Optimality conditions of C * weighted log-loss + ratio * |w| + (1 - ratio) / 2 * w^2, so a wrong strength or penalty is caught."""
+    rng = np.random.default_rng(0); X = rng.normal(size=(300, 6)); y = np.digitize(X[:, 0] - X[:, 1] + rng.normal(size=300), [-1.0, 0.7]); C = 0.05
+    m = selection._lr_penalised(kind, C, 0).set_params(tol=1e-9, max_iter=20000).fit(X, y); W = m.coef_
+    weight = (len(y) / (3 * np.bincount(y)))[y]; grad = C * ((m.predict_proba(X) - np.eye(3)[y]) * weight[:, None]).T @ X
+    nz = np.abs(W) > 1e-9
+    assert np.abs(grad + ratio * np.sign(W) + (1 - ratio) * W)[nz].max() < 1e-3 and (np.abs(grad[~nz]) <= ratio + 1e-3).all()
+    assert (~nz).any() == (kind != "L2")
+
+
+def test_penalised_regression_arguments_on_older_scikit_learn(monkeypatch):
+    class Old:
+        def __init__(self, penalty="l2", C=1.0, l1_ratio=None, solver="lbfgs", max_iter=100, tol=1e-4, class_weight=None, random_state=None): self.got = (penalty, C, l1_ratio)
+    monkeypatch.setattr(selection, "LogisticRegression", Old)
+    assert [selection._lr_penalised(k, 0.05, 0).got for k in ("L1", "L2", "EN")] == [("l1", 0.05, None), ("l2", 0.05, None), ("elasticnet", 0.05, 0.5)]
