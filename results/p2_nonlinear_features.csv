@@ -1,0 +1,9 @@
+Method,Trustworthiness,Train macro-F1,Test macro-F1,Test acc,Test macro-F1 (kNN)
+Kernel PCA (RBF),0.749,0.323,0.332,0.465,0.314
+Isomap,0.751,0.282,0.284,0.416,0.297
+LLE,0.687,0.131,0.136,0.155,0.242
+UMAP,0.967,0.118,0.113,0.165,0.292
+t-SNE,0.98,,,,
+SNE,0.872,,,,
+Metric MDS,0.761,,,,
+Non-metric MDS,0.781,,,,
