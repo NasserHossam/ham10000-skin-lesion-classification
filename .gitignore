@@ -31,3 +31,6 @@ kaggle.json
 # OS files
 .DS_Store
 Thumbs.db
+
+# Hand-in copies that carry the student ID numbers: keep them off the public repository
+submission/
