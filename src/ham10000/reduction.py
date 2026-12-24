@@ -1,10 +1,12 @@
 """Dimensionality reduction (linear and non-linear) and clustering diagnostics (Phase 1, Steps 2 and 3)."""
+import inspect
 import numpy as np, pandas as pd
 from scipy.spatial.distance import pdist, squareform
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA, TruncatedSVD, KernelPCA
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis as LDA
 from sklearn.linear_model import LogisticRegression
+from sklearn.neighbors import KNeighborsClassifier
 from sklearn.manifold import TSNE, MDS, Isomap, LocallyLinearEmbedding, trustworthiness
 from sklearn.metrics import accuracy_score, f1_score, adjusted_rand_score, normalized_mutual_info_score, silhouette_score
 from sklearn.preprocessing import StandardScaler
@@ -75,10 +77,18 @@ def sne(X, perplexity=30, n_iter=500, lr=0.2, seed=0):
     return Y
 
 
-def nonlinear_reduction(Ztr, Zte, ytr, yte, fit_n=3000, vis_n=1500, seed=1):
+def _mds(metric, max_iter):
+    """2-D MDS for old and new scikit-learn: the metric/non-metric switch was renamed to `metric_mds` in newer versions."""
+    new = "metric_mds" in inspect.signature(MDS.__init__).parameters
+    kw = {"metric_mds": metric, "init": "random"} if new else {"metric": metric}
+    return MDS(2, n_init=1, max_iter=max_iter, random_state=42, **kw)
+
+
+def nonlinear_reduction(Ztr, Zte, ytr, yte, fit_n=3000, vis_n=1500, seed=1, knn=False):
     """Kernel PCA, Isomap, LLE, UMAP (can embed new data) and t-SNE, SNE, MDS (visualisation only).
 
     Everything works on the 50-D PCA space. Returns (results table, 2-D embeddings of the plotted points, their labels).
+    knn=True adds the score of a nearest-neighbour classifier: maps made of islands (UMAP) are useless to a linear one.
     """
     rng = np.random.default_rng(seed)
     fit_idx = rng.choice(len(Ztr), min(fit_n, len(Ztr)), replace=False)
@@ -102,12 +112,13 @@ def nonlinear_reduction(Ztr, Zte, ytr, yte, fit_n=3000, vis_n=1500, seed=1):
                      "Train macro-F1": f1_score(ytr, clf.predict(Atr), average="macro"),
                      "Test macro-F1": f1_score(yte, clf.predict(Ate), average="macro"),
                      "Test acc": accuracy_score(yte, clf.predict(Ate))})
+        if knn: rows[-1]["Test macro-F1 (kNN)"] = f1_score(yte, KNeighborsClassifier(15).fit(Atr, ytr).predict(Ate), average="macro")
         print(name, "done")
     emb["t-SNE"] = TSNE(2, perplexity=min(30, len(Zvis) - 1), init="pca", random_state=42).fit_transform(Zvis)
     emb["SNE"] = sne(Zvis, perplexity=min(30, len(Zvis) // 4))
-    emb["Metric MDS"] = MDS(2, metric=True, n_init=1, max_iter=100, random_state=42).fit_transform(Zvis)
+    emb["Metric MDS"] = _mds(True, 100).fit_transform(Zvis)
     # non-metric MDS is started from the metric solution (a random start collapsed in our first run)
-    emb["Non-metric MDS"] = MDS(2, metric=False, n_init=1, max_iter=300, random_state=42).fit_transform(Zvis, init=emb["Metric MDS"])
+    emb["Non-metric MDS"] = _mds(False, 300).fit_transform(Zvis, init=emb["Metric MDS"])
     for n in ["t-SNE", "SNE", "Metric MDS", "Non-metric MDS"]:
         rows.append({"Method": n, "Trustworthiness": trustworthiness(Zvis, emb[n], n_neighbors=10)})
     return pd.DataFrame(rows).round(3), emb, yvis
