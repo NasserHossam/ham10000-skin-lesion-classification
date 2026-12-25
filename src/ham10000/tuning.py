@@ -8,6 +8,7 @@ import numpy as np
 from sklearn.metrics import f1_score
 from sklearn.model_selection import StratifiedGroupKFold
 from .neural import ANFIS, LVQ, MLP, RBFNet, ScaledColumns
+from .references import BoostRef, SVMRef
 
 # name, low, high, scale
 SPACES = {
@@ -19,6 +20,8 @@ SPACES = {
     "MLP-FB": [("hidden", 8, 128, "int"), ("lr", 5e-4, 2e-2, "log"), ("l2", 1e-5, 1e-1, "log"), ("tau", 0.0, 1.0, "lin"),
                ("steps", 2, 5, "int")],
     "ANFIS": [("n_rules", 3, 20, "int"), ("n_inputs", 4, 20, "int"), ("ridge", 1e-2, 1e2, "log"), ("tau", 0.0, 1.0, "lin")],
+    "SVM": [("C", 0.1, 1e3, "log"), ("gamma", 1e-3, 1.0, "log"), ("tau", 0.0, 1.0, "lin"), ("meta", 0.0, 1.0, "lin")],
+    "HGB": [("lr", 0.01, 0.3, "log"), ("iters", 50, 300, "int"), ("leaves", 4, 63, "int"), ("min_leaf", 5, 100, "int"), ("l2", 1e-3, 1e2, "log"), ("tau", 0.0, 1.0, "lin")],
 }
 # untuned reference settings: the values used in Labs 8 and 10 for RBF and LVQ, common defaults for the others
 DEFAULTS = {
@@ -27,6 +30,8 @@ DEFAULTS = {
     "MLP": dict(hidden=32, lr=1e-3, l2=1e-4, tau=0.0),
     "MLP-FB": dict(hidden=32, lr=1e-3, l2=1e-4, tau=0.0, steps=3),
     "ANFIS": dict(n_rules=5, n_inputs=8, ridge=1.0, tau=0.0),
+    "SVM": dict(C=1.0, gamma=1 / 47, tau=1.0, meta=1.0),                                              # the Phase 1 settings
+    "HGB": dict(lr=0.05, iters=200, leaves=31, min_leaf=20, l2=1.0, tau=1.0),                         # the Phase 1 settings
 }
 
 
@@ -46,6 +51,8 @@ def build(name, params, meta_cols, seed=42):
     if name == "RBF": return ScaledColumns(RBFNet(**p, seed=seed), meta_cols, meta)
     if name == "LVQ": return ScaledColumns(LVQ(**p, init="random" if params == DEFAULTS["LVQ"] else "kmeans", seed=seed), meta_cols, meta)
     if name == "ANFIS": return ANFIS(**p, seed=seed)
+    if name == "SVM": return ScaledColumns(SVMRef(**p, seed=seed), meta_cols, meta)
+    if name == "HGB": return BoostRef(**p, seed=seed)
     return MLP(**p, seed=seed)
 
 
