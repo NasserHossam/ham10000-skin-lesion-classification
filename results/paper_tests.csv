@@ -1,0 +1,3 @@
+Model,Friedman CV,chi2 CV,Friedman test,chi2 test,Friedman CV without random,random x2,CV-test spearman,CV-test pearson
+RBF,3e-05,25.86935,0.00143,17.66834,0.00559,0.54726,0.74155,0.78156
+LVQ,0.0004,20.48,0.17649,6.32,0.35608,0.43352,-0.20826,-0.17557
