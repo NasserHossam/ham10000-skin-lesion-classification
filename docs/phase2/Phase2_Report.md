@@ -19,8 +19,9 @@ The question for Phase 2 is: *can tuned neural and neuro-fuzzy models on 47 inte
 
 **Main results**
 
-- The RBF network tuned by particle swarm optimisation (PSO) is the best model: test macro-F1 **0.556** against 0.463 for the final Phase 1 model, and 0.568 against 0.509 in cross-validation.
-- Tuning gives most of the gain. The choice of metaheuristic gives little.
+- The RBF network tuned by particle swarm optimisation (PSO) is the best of the five neural and neuro-fuzzy models: test macro-F1 **0.556** against 0.463 for the final Phase 1 model, and 0.568 against 0.509 in cross-validation.
+- A support vector machine (SVM) tuned in the same way scores slightly higher, **0.580**. The difference is not certain on our test set.
+- Tuning gives most of the gain: random search alone reaches more than 90% of it. For the RBF network, PSO, the genetic algorithm and the grey wolf optimiser add a small but significant improvement.
 - No clustering method recovers the diagnoses (best adjusted Rand index 0.11).
 - Melanoma recall did not improve: 0.50 against 0.51 in Phase 1.
 
@@ -236,9 +237,9 @@ Table: The search space. Five settings per model.
 
 The last row matters for models based on distances: after scaling, a rare body location becomes a very large value and dominates the distance.
 
-**Optimisers.** Genetic algorithm (GA), particle swarm optimisation (PSO) [6], differential evolution (DE) [7] and grey wolf optimiser (GWO) [8], with random search as the control. Each gets exactly 120 evaluations and is repeated with 3 seeds. The goal is the macro-F1 of a 3-fold, lesion-grouped cross-validation inside the training set.
+**Optimisers.** Genetic algorithm (GA), particle swarm optimisation (PSO) [6], differential evolution (DE) [7] and grey wolf optimiser (GWO) [8], with random search as the control. Each gets exactly 120 evaluations and is repeated with 3 seeds. For our research paper we later extended the study to 10 seeds (Section 7.3). The goal is the macro-F1 of a 3-fold, lesion-grouped cross-validation inside the training set.
 
-## 7.2 Results
+## 7.2 Results of the first three repeats
 
 | Model | Algorithm | CV mean | CV best | Test mean | Test std | Test AUC | Melanoma recall |
 |---|---|---|---|---|---|---|---|
@@ -274,10 +275,36 @@ Table: What each setting contributes to the best RBF network (cross-validated ma
 **Interpretation**
 
 1. **Tuning matters far more than the choice of algorithm.** Cross-validated macro-F1 rises from 0.227 to 0.54-0.57 for RBF and from 0.203 to 0.43-0.45 for LVQ, with every algorithm including random search.
-2. **GA, PSO and GWO beat random search in all three repeats**, on average by 0.02 to 0.035 for RBF and by 0.015 to 0.02 for LVQ. DE does so for LVQ but not for RBF. With three repeats a Friedman test is **not significant** (p = 0.082 for RBF, 0.155 for LVQ), so we do not name a winning algorithm.
+2. **GA, PSO and GWO beat random search in all three repeats**, on average by 0.02 to 0.035 for RBF and by 0.015 to 0.02 for LVQ. DE does so for LVQ but not for RBF. With three repeats a Friedman test is **not significant** (p = 0.082 for RBF, 0.155 for LVQ). Three repeats are too few to decide this question, so we added more (Section 7.3).
 3. **Three settings carry the RBF gain:** the number of centres, the width and the class weighting.
 4. **The best RBF setting lies at the edge of the range** (300 centres, width 4, ridge 0.0001). We tried 600 and 1,000 centres and width 8 afterwards; the score stayed between 0.54 and 0.58, so a wider range would not have helped much.
 5. **For LVQ a better cross-validated score did not mean a better test score** (correlation 0.19 over 15 runs, against 0.85 for RBF).
+
+## 7.3 Ten repeats
+
+For the research paper we ran seven more repeats with the same code, budget and folds, which gives 100 searches in total. Each algorithm is compared with random search repeat by repeat (Wilcoxon signed-rank test, with Holm correction for the four comparisons).
+
+| Model | Algorithm | CV mean | CV best | Test mean | CV wins | CV p | Test wins | Test p |
+|---|---|---|---|---|---|---|---|---|
+| RBF | Random search | 0.540 | 0.556 | 0.511 | - | - | - | - |
+| RBF | GA | 0.564 | 0.575 | 0.530 | 10 of 10 | 0.008 | 10 of 10 | 0.008 |
+| RBF | PSO | 0.569 | 0.579 | 0.541 | 10 of 10 | 0.008 | 9 of 10 | 0.008 |
+| RBF | DE | 0.550 | 0.566 | 0.525 | 6 of 10 | 0.250 | 7 of 10 | 0.098 |
+| RBF | GWO | 0.569 | 0.574 | 0.532 | 10 of 10 | 0.008 | 10 of 10 | 0.008 |
+| LVQ | Random search | 0.430 | 0.438 | 0.423 | - | - | - | - |
+| LVQ | GA | 0.440 | 0.450 | 0.432 | 9 of 10 | 0.010 | 9 of 10 | 0.336 |
+| LVQ | PSO | 0.445 | 0.454 | 0.418 | 10 of 10 | 0.008 | 2 of 10 | 0.580 |
+| LVQ | DE | 0.438 | 0.447 | 0.424 | 10 of 10 | 0.008 | 6 of 10 | 1.000 |
+| LVQ | GWO | 0.443 | 0.455 | 0.428 | 10 of 10 | 0.008 | 6 of 10 | 0.750 |
+
+Table: Macro-F1 over ten repeats. Wins = repeats in which the algorithm beats random search; p = corrected p-value of that comparison.
+
+**Interpretation**
+
+1. **For the RBF network, GA, PSO and GWO are better than random search**, in cross-validation (by 0.024 to 0.029) and on the test set (by 0.019 to 0.030). Both differences are significant (p = 0.008). DE is not significantly better, and we found no reliable difference among the other three.
+2. **For LVQ the gain does not reach the test set.** All four algorithms beat random search in cross-validation (by 0.008 to 0.015), but none does so significantly on the test images. Over the 50 runs the correlation between the two scores is -0.18 for LVQ and 0.78 for RBF.
+3. **Tuning still matters more than the algorithm.** Random search alone reaches 92% (RBF) and 94% (LVQ) of the best average gain in cross-validation.
+4. **The best RBF setting is still the one from the first three repeats.** For LVQ a slightly better setting was found in cross-validation (0.455 instead of 0.451); its test score is 0.413 instead of 0.417. The tables of Sections 8.1 to 8.4 use the first one.
 
 # 8. MLP, RBF, LVQ and ANFIS compared
 
@@ -370,13 +397,34 @@ Table: F1 per class for the tuned models on the test set.
 
 ## 8.5 Interpretation
 
-1. **The tuned RBF network is the best model** in cross-validation (0.568) and on the test set (0.556). It beats every other tuned model in at least 98% of the resamples. It is also above the final Phase 1 model (0.463), the best Phase 1 test score (0.506, gradient boosting on all 47 features) and both Random Forests (0.438 and 0.464 on the 21 GA features).
-2. **The MLP is the best model without tuning** (0.50 to 0.52). Tuning raised its cross-validated score but not its test score, and it now **overfits**: 0.81 in training against 0.50 in the test for the feedforward network, 0.76 against 0.51 for the feedback network.
+1. **The tuned RBF network is the best of the five models** in cross-validation (0.568) and on the test set (0.556). It beats each of the other four tuned models in at least 98% of the resamples. It is also above the final Phase 1 model (0.463), the best Phase 1 test score (0.506, gradient boosting on all 47 features) and both Random Forests (0.438 and 0.464 on the 21 GA features). The Phase 1 models were not tuned with the same effort; Section 8.6 closes this gap.
+2. **The MLP is the best of the five without tuning** (0.50 to 0.52). Tuning raised its cross-validated score but not its test score, and it now **overfits**: 0.81 in training against 0.50 in the test for the feedforward network, 0.76 against 0.51 for the feedback network. With a larger search the feedforward network does better (Section 8.6).
 3. **Feedback helps little.** The feedback MLP is only 0.01 to 0.02 higher, which is within noise. The inputs are not a sequence, so the feedback has no time structure to use.
 4. **Untuned RBF, LVQ and ANFIS underfit.** They miss most images of the rare classes. Tuned LVQ still underfits: a few prototypes per class are too simple for these features.
 5. **ANFIS (0.473) is close to the MLP** with only 10 rules on 19 features.
 6. **Accuracy hides the differences.** The untuned MLP has the highest accuracy (0.773) but finds only 36% of the melanomas.
 7. **Melanoma is still the weak point.** The RBF network finds 108 of 218 melanoma images. Of the missed ones, 48 are called nevus and 43 benign keratosis. This is not good enough for medical use. The melanoma ROC-AUC of 0.85 shows that the network does rank melanomas fairly well, so a lower decision threshold for melanoma could find more of them at the cost of more false alarms.
+
+## 8.6 Check with models tuned in the same way
+
+So far the RBF network had an advantage: it was tuned with 120 evaluations per search, the MLPs with 40, and the Phase 1 models kept fixed settings. For the research paper we therefore gave the feedforward MLP, an SVM with a Gaussian kernel and gradient boosting the same budget of 120 evaluations per search, on the same 47 features and folds. As before, the setting with the best cross-validated score is used.
+
+| Tuned model | Accuracy | Test macro-F1 | CV macro-F1 | ROC-AUC | Gap | Melanoma recall | RBF lead | 95% range of the lead |
+|---|---|---|---|---|---|---|---|---|
+| SVM | 0.791 | 0.580 | 0.584 | 0.887 | 0.146 | 0.413 | -0.024 | -0.065 to 0.014 |
+| **RBF network** | 0.766 | 0.556 | 0.568 | 0.909 | 0.085 | 0.495 | - | - |
+| MLP feedforward | 0.763 | 0.525 | 0.546 | 0.935 | 0.112 | 0.431 | 0.031 | -0.014 to 0.071 |
+| Gradient boosting | 0.759 | 0.504 | 0.537 | 0.920 | 0.473 | 0.477 | 0.052 | 0.005 to 0.097 |
+| LVQ | 0.726 | 0.413 | 0.438 | 0.844 | 0.094 | 0.321 | 0.144 | 0.101 to 0.188 |
+
+Table: All models tuned with 120 evaluations per search. Gap = training minus test macro-F1. The last two columns compare the RBF network with each model on 2,000 redraws of the test lesions.
+
+**Interpretation**
+
+1. **The SVM is slightly ahead of the RBF network**: 0.580 against 0.556 on the test set and 0.584 against 0.568 in cross-validation. The 95% range of the difference includes zero, so the test set alone does not prove it. With the same settings on ten other 80/20 splits by lesion the SVM won nine times, on average 0.595 against 0.568.
+2. **The RBF network is ahead of gradient boosting and LVQ.** Its lead over the better tuned MLP (0.525) is no longer certain.
+3. **The RBF network keeps other advantages.** It finds 50% of the melanomas against 41% for the SVM, has a smaller gap between training and test, and stores 300 centres instead of 3,443 support vectors.
+4. **Baselines need the same tuning.** In Phase 1 the SVM on 47 features reached only 0.474 with fixed settings. Without this check we would have called the RBF network the best model.
 
 # 9. Comparison with other studies
 
@@ -389,6 +437,7 @@ Table: F1 per class for the tuned models on the test set.
 | Ours, Phase 1 reference | HAM10000, 7 | ResNet18 with metadata | 70/15/15 by lesion | macro-F1 0.615, accuracy 74.3% |
 | Ours, Phase 1 | HAM10000, 7 | gradient boosting, 21 features | 80/20 by lesion | macro-F1 0.463, accuracy 72.3% |
 | **Ours, Phase 2** | HAM10000, 7 | **RBF network tuned by PSO, 47 features** | 80/20 by lesion | **macro-F1 0.556, accuracy 76.6%** |
+| Ours, research paper | HAM10000, 7 | SVM tuned by PSO, 47 features | 80/20 by lesion | macro-F1 0.580, accuracy 79.1% |
 
 Table: Related studies next to our results.
 
@@ -398,29 +447,31 @@ Two studies report about 98%. These numbers cannot be compared directly with our
 2. **Data.** Ayoade et al. use balanced classes from a different photo collection, not the uneven classes of HAM10000.
 3. **Measure.** An average of per-class accuracies is much higher than plain accuracy. Our RBF network would read 93.3% that way instead of 76.6%.
 
-The fairest comparison is with the corrected DermaMNIST results of Abhishek et al.: deep networks that see the full image reach 84.7% accuracy, above our 76.6%. This agrees with our own Phase 1 reference, where a deep network with metadata is also ahead.
+The fairest comparison is with the corrected DermaMNIST results of Abhishek et al.: deep networks that see the full image reach 84.7% accuracy, above our 76.6% (RBF network) and 79.1% (SVM). This agrees with our own Phase 1 reference, where a deep network with metadata is also ahead.
 
 # 10. Limitations and future work
 
 - **Few rare images.** The rarest classes have 28 to 62 test images, so one more correct answer changes their recall by 2 to 4 points.
-- **One split and one training seed.** The bootstrap covers the choice of test lesions, not the choice of training data.
+- **One split and one training seed.** The bootstrap covers the choice of test lesions, not the choice of training data. The ten extra splits of Section 8.6 reduce this problem for the main comparison.
+- **Unequal numbers of searches in Section 8.6.** The best of 50 searches is kept for RBF and LVQ, of 10 for the MLP and of 3 for the SVM and gradient boosting. This favours RBF and LVQ.
 - **Tuned scores are slightly optimistic.** The settings were chosen by cross-validation on the same training images. The test set was not used for any choice.
 - **Small images.** Features come from 128 x 128 pixels, so fine structures such as pigment networks are lost.
 - **Limited population.** HAM10000 comes from two sites and mostly light skin.
 - **Not a medical device.** This is a course project.
 
-**Next steps:** more repeats to compare the optimisers properly, a goal that rewards melanoma recall, segmentation and shape features, and features from a pretrained network as input to the tuned RBF network.
+**Next steps:** a goal that rewards melanoma recall, segmentation and shape features, and features from a pretrained network as input to the tuned RBF network and SVM.
 
 # 11. Conclusion
 
-We compared clustering, non-linear reduction and five neural and neuro-fuzzy models on 47 interpretable features, with every split made by lesion. A tuned RBF network with many wide units and half-balanced class weights reaches 0.556 test macro-F1. It beats gradient boosting, both MLPs, LVQ and ANFIS on the same test images. Most of the gain comes from tuning at all, not from one particular metaheuristic. Clustering and the non-linear maps show why the task is hard: the diagnoses overlap in one continuous cloud. Half of the melanomas are still missed, so finding melanoma is the most important goal for further work.
+We compared clustering, non-linear reduction and five neural and neuro-fuzzy models on 47 interpretable features, with every split made by lesion. A tuned RBF network with many wide units and half-balanced class weights reaches 0.556 test macro-F1. It is the best of our five models and beats the final Phase 1 model on the same test images. An SVM tuned with the same effort is slightly ahead with 0.580, but it finds fewer melanomas. Most of the gain comes from tuning at all: random search reaches more than 90% of it. With ten repeats, PSO, the genetic algorithm and the grey wolf optimiser add a small, significant gain for the RBF network, but not for LVQ on the test images. Clustering and the non-linear maps show why the task is hard: the diagnoses overlap in one continuous cloud. Half of the melanomas are still missed, so finding melanoma is the most important goal for further work.
 
 # Code and files
 
 - Notebook with both phases: `notebooks/Data_Science_Phase1_Phase2.ipynb`
 - Phase 2 scripts: `scripts/08_clustering.py`, `09_nonlinear_features.py`, `10_tune_rbf_lvq.py`, `11_neural_models.py`
+- Scripts of the research paper (Sections 7.3 and 8.6): `scripts/12_optimizer_study.py`, `13_paper_evaluation.py`, `14_paper_assets.py`
 - Models and optimisers written from scratch: `src/ham10000/neural.py`, `clustering.py`, `tuning.py`
-- Result tables: `results/p2_*.csv`. Figures: `figures/p2_*.png`
+- Result tables: `results/p2_*.csv`, for the paper `results/paper_*.csv`. Figures: `figures/p2_*.png`
 
 # References
 
