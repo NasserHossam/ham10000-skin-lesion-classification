@@ -44,6 +44,7 @@ Check the dataset's licence before reusing the images.
 │   ├── clustering.py        Phase 2: hierarchical, K-means, fuzzy c-means, SOM and DBSCAN
 │   ├── phase2.py            Phase 2: metrics and grouped cross-validation for the new models
 │   ├── plots_phase2.py      Phase 2 figures
+│   ├── references.py        follow-up study: SVM and gradient boosting behind the same interface, for equal-budget tuning
 │   ├── bonus.py             repeated splits, statistical tests, stability, ablation, LaTeX export
 │   ├── pipeline.py          shared loading helpers
 │   └── synthetic.py         tiny fake dataset for testing
@@ -53,7 +54,7 @@ Check the dataset's licence before reusing the images.
 │   ├── Data_Science_Phase1_Phase2.ipynb   the whole project, Phase 1 and Phase 2, in one Colab notebook
 │   ├── Data_Science_annotated.ipynb       the original Phase 1 Colab notebook
 │   └── bonus_experiments.ipynb            Phase 1 bonus experiments
-├── results/                 result tables (CSV, JSON), written by the scripts; Phase 1 = res_*, Phase 2 = p2_*
+├── results/                 result tables (CSV, JSON), written by the scripts; Phase 1 = res_*, Phase 2 = p2_*, follow-up study = paper_*
 ├── figures/                 figures (PNG), written by the scripts; Phase 2 = p2_*, all others Phase 1
 ├── docs/
 │   ├── phase1/              Phase 1 report and cover page
@@ -105,6 +106,9 @@ python scripts/run_all.py --data-dir data/synthetic --work-dir outputs_test --re
 | `09_nonlinear_features.py` | Phase 2: the eight non-linear reductions on the 47 features | `results/p2_nonlinear_features.csv`, figure |
 | `10_tune_rbf_lvq.py` | Phase 2: RBF and LVQ tuned with GA, PSO, DE, GWO and random search (resumes if interrupted) | `results/p2_tuning_*.csv`, `p2_best_params.json`, figures |
 | `11_neural_models.py` | Phase 2: MLP feedforward and feedback, RBF, LVQ, ANFIS; all metrics, 5-fold CV, confusion matrices, ROC | `results/p2_models.csv`, `p2_per_class.csv`, figures |
+| `12_optimizer_study.py` | Follow-up study: RBF and LVQ, five optimisers, ten repeats; MLP, SVM and gradient boosting with the same budget (resumes; takes hours) | `outputs/p2_study_*.jsonl` |
+| `13_paper_evaluation.py` | Follow-up study: statistical tests, final models, bootstrap, ablation, split by image against split by lesion | `results/paper_*.csv` |
+| `14_paper_assets.py` | Follow-up study: tables (LaTeX) and figures (PDF) made from the result files | `paper/tables/`, `paper/figures/` (not in the repository) |
 
 Run Phase 2 with `python scripts/run_all.py --phase2 --data-dir <dataset folder>` after step 01. It needs `numba`; 11 needs 10.
 
@@ -133,6 +137,19 @@ Differences below about 0.03 macro-F1 are within noise, because the rare classes
 | MLP feedforward | 0.498 | 0.539 | 0.731 | 0.38 |
 | ANFIS | 0.473 | 0.517 | 0.751 | 0.45 |
 | LVQ (tuned by PSO) | 0.417 | 0.420 | 0.734 | 0.34 |
+
+**Follow-up study** (scripts 12 to 14, same split; `results/paper_models.csv`, sections 7.3 and 8.6 of the Phase 2 report)
+
+| Model, tuned with 120 evaluations per search | Test macro-F1 | 5-fold CV macro-F1 | Accuracy | Melanoma recall |
+|---|---|---|---|---|
+| **SVM** | **0.580** | **0.584** | 0.791 | 0.41 |
+| RBF network | 0.556 | 0.568 | 0.766 | 0.50 |
+| MLP | 0.525 | 0.546 | 0.763 | 0.43 |
+| Gradient boosting | 0.504 | 0.537 | 0.759 | 0.48 |
+| LVQ | 0.413 | 0.438 | 0.726 | 0.32 |
+
+With ten repeats, PSO, GWO and the genetic algorithm beat random search for the RBF network, also on the test images. For LVQ the gain in
+cross-validation does not reach the test images. Random search alone reaches more than 90% of the best gain in cross-validation.
 
 The Phase 1 numbers come from the original Colab notebooks in `notebooks/`. The scripts implement the same pipeline; small differences in the third
 decimal are possible (see below), so re-run the scripts and compare with `results/` before quoting numbers.
