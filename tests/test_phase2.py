@@ -138,3 +138,22 @@ def test_lesion_bootstrap_ranges_and_lead():
     B = lesion_bootstrap(y, {"good": good, "bad": bad, "same": good}, groups, "good", n=200).set_index("Model")
     assert np.isclose(B.loc["bad", "Test F1"], f1_score(y, bad, average="macro")) and (B["Low"] < B["Test F1"]).all() and (B["Test F1"] < B["High"]).all()
     assert B.loc["bad", "Reference better %"] == 100 and B.loc["same", "Lead high"] == 0
+
+
+@pytest.mark.parametrize("name", ["SVM", "HGB"])
+def test_reference_models_share_the_interface(name):
+    X, y = blobs(); m = build(name, DEFAULTS[name], [0]).fit(X, y); S = m.decision_function(X)
+    assert len(S) == len(X) and f1_score(y, m.predict(X), average="macro") > 0.95
+
+
+def test_paper_statistics():
+    import importlib.util
+    from pathlib import Path
+    s = importlib.util.spec_from_file_location("ev", Path(__file__).resolve().parents[1] / "scripts" / "13_paper_evaluation.py"); ev = importlib.util.module_from_spec(s); s.loader.exec_module(ev)
+    assert np.allclose(ev.holm([0.01, 0.04, 0.03, 0.005]), [0.03, 0.06, 0.06, 0.02])          # worked example
+    assert ev.a12([2, 3], [1, 1]) == 1 and ev.a12([1, 1], [1, 1]) == 0.5 and ev.a12([1, 2], [1, 3]) == 0.375
+
+
+def test_mirrored_search_flips_every_axis():
+    seen = []; b = optimise("GWO", lambda u: (seen.append(1 - u), -((1 - u - 0.3) ** 2).sum())[1], 3, 60, 10, 0)
+    assert np.abs(1 - b.best_u - 0.3).max() < 0.15 and len(seen) == 60
